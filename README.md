@@ -2,18 +2,6 @@
 
 HTML / CSS / JavaScriptだけで動作します。外部ライブラリ、API、サーバーサイド処理はありません。
 
-## GitHub Pagesへの公開（ブラウザ操作のみ）
-
-1. https://github.com/new を開き、リポジトリ名を counter などにします。
-2. 無料プランの場合は Public を選び、リポジトリを作成します。
-3. ZIPを展開し、リポジトリの Add file → Upload files で **中身** をアップロードします。index.html がリポジトリ直下に来るようにしてください（ZIPやcounterフォルダごとではありません）。
-4. Commit changes を押します。
-5. Settings → Pages → Build and deployment で Source を Deploy from a branch、Branch を main、フォルダを / (root) にして Save。
-6. 公開完了後、https://ユーザー名.github.io/counter/ を開きます。実際のURLはSettings → Pagesで確認できます。
-7. iPhoneのSafariでURLを開き、共有 → ホーム画面に追加。表示される場合は「Webアプリとして開く」を有効にして追加します。ホーム画面のアイコンから一度オンラインで開き、オフライン準備が終わるまで少し待ちます。
-
-公式手順: https://docs.github.com/ja/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site
-
 ## 操作
 
 - 初回表示時は「カウンター」が1回になります。タイトルをタップして名前を編集できます。
