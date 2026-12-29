@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f5f5f7">
+<meta name="color-scheme" content="light dark">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="./manifest.json">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<link rel="icon" href="./icon-192.png">
+<link rel="stylesheet" href="./style.css">
+<script defer src="./app.js"></script>
+<title>Counter</title>
+</head>
+<body>
+<div class="app">
+  <div id="main">
+    <header>
+      <button class="icon" id="open" aria-label="メニュー" aria-expanded="false" aria-controls="drawer"><span class="hamburger" aria-hidden="true"></span></button>
+      <strong>Counter</strong>
+      <button class="icon" id="theme" aria-label="表示テーマの切り替え">☾</button>
+    </header>
+    <main class="content">
+      <section class="hero">
+        <button id="title" class="title" aria-label="カウンター名を編集"></button>
+        <div class="count"><span id="count">0</span><span class="unit">回</span></div>
+        <div class="muted">累積カウント</div>
+      </section>
+      <button id="add" class="primary">＋ カウントを追加</button>
+      <div class="heading"><h2>記録履歴</h2><span id="total" class="muted"></span></div>
+      <ol id="history" class="history" aria-label="記録履歴" tabindex="0"></ol>
+      <p id="hint" class="hint" hidden>上下にスライドして履歴を確認</p>
+      <p id="default" class="hint"></p>
+      <p id="status" class="hint" role="status"></p>
+    </main>
+  </div>
+  <aside id="drawer" class="drawer" inert aria-hidden="true" aria-label="メニュー">
+    <header>
+      <button id="close" class="icon" aria-label="メニューを閉じる">×</button>
+      <strong>メニュー</strong><span class="icon"></span>
+    </header>
+    <div class="content menu-content">
+      <h2>カウンター一覧</h2>
+      <div class="group" id="choices"></div>
+      <form id="create-form" class="create">
+        <input id="new-name" aria-label="新しいカウンター名" placeholder="新しいカウンター名" maxlength="80" required>
+        <button class="primary" aria-label="カウンターを作成" type="submit">＋</button>
+      </form>
+      <h2>データ管理</h2>
+      <div class="group">
+        <button class="choice" id="export">全カウンターをバックアップ<span>JSON</span></button>
+        <button class="choice" id="import">バックアップから復元<span>›</span></button>
+        <button class="choice" id="reset">現在の履歴をリセット<span>›</span></button>
+        <button class="choice danger" id="remove">現在のカウンターを削除<span>›</span></button>
+      </div>
+      <h2>表示設定</h2>
+      <div class="group settings">
+        <label for="theme-select">テーマ</label>
+        <select id="theme-select"><option value="auto">端末に合わせる</option><option value="light">ライト</option><option value="dark">ダーク</option></select>
+      </div>
+      <h2>自動記録</h2>
+      <div class="group settings"><label for="resume">画面復帰時にも加算</label><input id="resume" type="checkbox"></div>
+      <p class="muted note">画面ロックの解除や他アプリからの復帰でも記録されることがあります。設定をオフにすると、新規読み込み時のみ自動加算します。</p>
+      <p id="menu-status" class="hint" role="status"></p>
+    </div>
+  </aside>
+  <dialog id="dialog">
+    <form id="dialog-form">
+      <h2 id="dialog-title"></h2>
+      <p id="dialog-message"></p>
+      <input id="dialog-input" maxlength="80" aria-label="カウンター名" hidden>
+      <textarea id="dialog-json" rows="6" aria-label="バックアップJSON" hidden></textarea>
+      <input id="file" type="file" accept=".json,application/json" hidden>
+      <button type="button" id="pick" class="secondary" hidden>JSONファイルを選択</button>
+      <p id="dialog-error" class="danger" role="alert"></p>
+      <div class="dialog-actions">
+        <button class="secondary" id="cancel" type="button">キャンセル</button>
+        <button id="ok" class="primary" type="submit">保存</button>
+      </div>
+    </form>
+  </dialog>
+</div>
+</body>
+</html>
