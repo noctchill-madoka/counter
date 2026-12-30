@@ -73,6 +73,10 @@
       <input id="dialog-input" maxlength="80" aria-label="カウンター名" hidden>
       <textarea id="dialog-memo" placeholder="メモを入力" aria-label="メモ" hidden></textarea>
       <div id="rating-options" class="rating-options" hidden></div>
+      <section id="time-editor" aria-label="日時の編集" hidden>
+        <div id="time-preview" class="time-preview" aria-live="polite"></div>
+        <div id="time-fields" class="time-fields"></div>
+      </section>
       <textarea id="dialog-json" rows="6" aria-label="バックアップJSON" hidden></textarea>
       <input id="file" type="file" accept=".json,application/json" hidden>
       <button type="button" id="pick" class="secondary" hidden>JSONファイルを選択</button>

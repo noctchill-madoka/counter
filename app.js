@@ -145,6 +145,14 @@ function render(top=false) {
     });
     const time=make('time',format(record.time));
     time.dateTime=new Date(record.time).toISOString();
+    const timeButton=make('button',undefined,'record-time');
+    timeButton.type='button';
+    timeButton.append(time);
+    timeButton.setAttribute('aria-label',(i+1)+'回目の日時を編集：'+format(record.time));
+    timeButton.onclick=()=>showDialog({
+      title:'日時を変更',message:(i+1)+'回目',timestamp:record.time,ok:'日時を保存',
+      action:()=>commitEditedTime(c.id,record.id,record.time)
+    });
     const del=make('button','×','record-delete');
     del.type='button';
     del.setAttribute('aria-label',(i+1)+'回目の記録を削除');
@@ -157,7 +165,7 @@ function render(top=false) {
         if(index>=0) target.history.splice(index,1);
       })
     }));
-    row.append(number,rating,time,del);
+    row.append(number,rating,timeButton,del);
     fragment.append(row);
   }
   if(!c.history.length) fragment.append(make('li','まだ記録がありません','empty'));
@@ -224,10 +232,88 @@ $('create-form').onsubmit=e=>{
   }
 };
 
-function showDialog({title,message='',value,json=false,memo,rating,ok='保存',action}) {
+// 日時は端末のローカル時刻で編集。記録ID・回数順・評価・メモは変更しない。
+const timeFields=[
+  {id:'year',label:'年',min:1900,max:2100},
+  {id:'month',label:'月',min:1,max:12},
+  {id:'day',label:'日',min:1,max:31},
+  {id:'hour',label:'時',min:0,max:23},
+  {id:'minute',label:'分',min:0,max:59}
+];
+const timeInput=id=>$('time-'+id);
+function daysInMonth(year,month){
+  const d=new Date(0);
+  d.setFullYear(year,month,0);
+  return d.getDate();
+}
+function timeValues(){return timeFields.map(field=>Number(timeInput(field.id).value))}
+function selectedDate(){
+  const [year,month,day,hour,minute]=timeValues();
+  const d=new Date(0);
+  d.setFullYear(year,month-1,day);
+  d.setHours(hour,minute,0,0);
+  return d;
+}
+function refreshTimeEditor(){
+  timeInput('day').max=daysInMonth(Number(timeInput('year').value),Number(timeInput('month').value));
+  for(const field of timeFields){
+    const input=timeInput(field.id);
+    input.value=Math.max(Number(input.min),Math.min(Number(input.max),Number(input.value)));
+    $('time-value-'+field.id).textContent=(field.id==='hour'||field.id==='minute'?pad(input.value):input.value)+field.label;
+    $('time-minus-'+field.id).disabled=Number(input.value)<=Number(input.min);
+    $('time-plus-'+field.id).disabled=Number(input.value)>=Number(input.max);
+  }
+  const d=selectedDate();
+  const [year,month,day,hour,minute]=timeValues();
+  const valid=validTime(d.getTime())&&d.getFullYear()===year&&d.getMonth()+1===month&&d.getDate()===day&&d.getHours()===hour&&d.getMinutes()===minute;
+  $('time-preview').textContent=valid?format(d.getTime()):'選択した現地時刻は存在しません';
+  $('ok').disabled=!valid;
+  return valid;
+}
+function initTimeEditor(timestamp){
+  const d=new Date(timestamp);
+  const values=[d.getFullYear(),d.getMonth()+1,d.getDate(),d.getHours(),d.getMinutes()];
+  $('time-fields').replaceChildren();
+  timeFields.forEach((field,i)=>{
+    const row=make('div',undefined,'time-field');
+    const label=make('label',field.label);label.htmlFor='time-'+field.id;
+    const output=make('output',undefined,'time-value');output.id='time-value-'+field.id;
+    output.htmlFor='time-'+field.id;
+    const range=make('input');range.type='range';range.id='time-'+field.id;
+    range.min=field.id==='year'?Math.min(field.min,values[i]):field.min;
+    range.max=field.id==='year'?Math.max(field.max,values[i]):field.id==='day'?daysInMonth(values[0],values[1]):field.max;
+    range.step=1;range.value=values[i];
+    const controls=make('div',undefined,'time-controls');
+    function stepButton(delta){
+      const b=make('button',delta<0?'−':'+','time-step');
+      b.type='button';b.id='time-'+(delta<0?'minus-':'plus-')+field.id;
+      b.setAttribute('aria-label',field.label+'を1'+(delta<0?'減らす':'増やす'));
+      b.onclick=()=>{range.value=Number(range.value)+delta;refreshTimeEditor()};
+      return b;
+    }
+    range.oninput=refreshTimeEditor;
+    controls.append(stepButton(-1),range,stepButton(1));
+    const header=make('div',undefined,'time-field-label');
+    header.append(label,output);row.append(header,controls);$('time-fields').append(row);
+  });
+  refreshTimeEditor();
+}
+function commitEditedTime(counterId,recordId,original){
+  if(!refreshTimeEditor())throw Error('有効な日時を選択してください。');
+  const d=selectedDate();
+  // 同じ分を保存した場合は元の秒・ミリ秒も保持する。
+  const time=format(d.getTime())===format(original)?original:d.getTime();
+  return commit(s=>{findRecord(s,counterId,recordId).time=time});
+}
+
+function showDialog({title,message='',value,json=false,memo,rating,timestamp,ok='保存',action}) {
   dialogReturn=document.activeElement;
   $('dialog').classList.toggle('memo-sheet',memo!==undefined);
   $('dialog').classList.toggle('rating-dialog',rating!==undefined);
+  $('dialog').classList.toggle('time-dialog',timestamp!==undefined);
+  $('time-editor').hidden=timestamp===undefined;
+  $('ok').disabled=false;
+  if(timestamp!==undefined)initTimeEditor(timestamp);
   $('dialog-memo').hidden=memo===undefined;
   $('dialog-memo').value=memo??'';
   $('rating-options').hidden=rating===undefined;
@@ -259,7 +345,7 @@ function showDialog({title,message='',value,json=false,memo,rating,ok='保存',a
   $('ok').textContent=ok;
   dialogAction=action;
   $('dialog').showModal();
-  if(memo!==undefined) $('cancel').focus({preventScroll:true});
+  if(memo!==undefined||timestamp!==undefined) $('cancel').focus({preventScroll:true});
   if(value!==undefined) {$('dialog-input').focus();$('dialog-input').select();}
 }
 $('dialog-form').onsubmit=e=>{
