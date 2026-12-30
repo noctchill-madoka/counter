@@ -3,6 +3,27 @@ const $ = id => document.getElementById(id);
 const MAX_NAME = 80;
 const KEY = 'counter-pwa:v1:' + new URL('.', location.href).pathname;
 const STATUSES = ['☆','◎','〇','△','×'];
+// 端末の文字フォントに依存しない、同じ24×24・2px線幅の記号。
+const STATUS_SHAPES = {
+  '☆': [['path',{d:'M12 2.8 14.85 8.6 21.25 9.53 16.62 14.04 17.72 20.42 12 17.4 6.28 20.42 7.38 14.04 2.75 9.53 9.15 8.6Z'}]],
+  '◎': [['circle',{cx:12,cy:12,r:9}],['circle',{cx:12,cy:12,r:4.5}]],
+  '〇': [['circle',{cx:12,cy:12,r:9}]],
+  '△': [['path',{d:'M12 3 21 20H3Z'}]],
+  '×': [['path',{d:'M5.6 5.6 18.4 18.4M18.4 5.6 5.6 18.4'}]]
+};
+function statusIcon(symbol) {
+  const ns='http://www.w3.org/2000/svg';
+  const svg=document.createElementNS(ns,'svg');
+  for(const [key,value] of Object.entries({viewBox:'0 0 24 24',width:'24',height:'24',fill:'none',stroke:'currentColor','stroke-width':'2','stroke-linecap':'round','stroke-linejoin':'round','aria-hidden':'true',focusable:'false'}))
+    svg.setAttribute(key,value);
+  for(const [tag,attrs] of STATUS_SHAPES[symbol]||STATUS_SHAPES['〇']) {
+    const shape=document.createElementNS(ns,tag);
+    for(const [key,value] of Object.entries(attrs))shape.setAttribute(key,String(value));
+    svg.append(shape);
+  }
+  return svg;
+}
+
 const initial = () => ({version:2,active:1,items:[{id:1,name:'カウンター',history:[]}],theme:'auto',resume:true});
 let state = initial();
 let storageBroken = false;
@@ -114,7 +135,8 @@ function render(top=false) {
       title:(i+1)+'回目のメモ',message:format(record.time),memo:record.memo,ok:'メモを保存',
       action:()=>commit(s=>{findRecord(s,c.id,record.id).memo=$('dialog-memo').value;})
     });
-    const rating=make('button',record.status,'record-status');
+    const rating=make('button',undefined,'record-status');
+    rating.append(statusIcon(record.status));
     rating.type='button';
     rating.setAttribute('aria-label',(i+1)+'回目のステータス：'+record.status);
     rating.onclick=()=>showDialog({
@@ -213,7 +235,8 @@ function showDialog({title,message='',value,json=false,memo,rating,ok='保存',a
   $('ok').hidden=rating!==undefined;
   if(rating!==undefined) {
     for(const symbol of STATUSES) {
-      const button=make('button',symbol,'rating-option');
+      const button=make('button',undefined,'rating-option');
+      button.append(statusIcon(symbol));
       button.type='button';
       button.setAttribute('aria-label',symbol);
       button.setAttribute('aria-pressed',String(symbol===rating));
