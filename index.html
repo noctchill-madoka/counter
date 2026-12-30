@@ -74,8 +74,24 @@
       <textarea id="dialog-memo" placeholder="メモを入力" aria-label="メモ" hidden></textarea>
       <div id="rating-options" class="rating-options" hidden></div>
       <section id="time-editor" aria-label="日時の編集" hidden>
+        <div class="time-modes" role="group" aria-label="日時の入力方法">
+          <button id="time-wheel-mode" type="button" aria-pressed="true">ドラムロール式</button>
+          <button id="time-direct-mode" type="button" aria-pressed="false">カレンダー・直接入力</button>
+        </div>
         <div id="time-preview" class="time-preview" aria-live="polite"></div>
-        <div id="time-fields" class="time-fields"></div>
+        <div class="time-quick" role="group" aria-label="日付のショートカット">
+          <button id="time-today" type="button">今日</button>
+          <button id="time-yesterday" type="button">昨日</button>
+          <button id="time-before" type="button">一昨日</button>
+        </div>
+        <div id="time-wheel-view">
+          <div id="time-fields" class="time-fields"></div>
+          <p class="time-wheel-hint">数字を上下にスワイプして変更</p>
+        </div>
+        <div id="time-direct-view" hidden>
+          <label class="time-direct-field">日付<input id="time-date" type="date"></label>
+          <label class="time-direct-field">時刻<input id="time-clock" type="time" step="60"></label>
+        </div>
       </section>
       <textarea id="dialog-json" rows="6" aria-label="バックアップJSON" hidden></textarea>
       <input id="file" type="file" accept=".json,application/json" hidden>
