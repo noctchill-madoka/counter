@@ -66,11 +66,13 @@
       <p id="menu-status" class="hint" role="status"></p>
     </div>
   </aside>
-  <dialog id="dialog">
+  <dialog id="dialog" aria-labelledby="dialog-title">
     <form id="dialog-form">
       <h2 id="dialog-title"></h2>
       <p id="dialog-message"></p>
       <input id="dialog-input" maxlength="80" aria-label="カウンター名" hidden>
+      <textarea id="dialog-memo" placeholder="メモを入力" aria-label="メモ" hidden></textarea>
+      <div id="rating-options" class="rating-options" hidden></div>
       <textarea id="dialog-json" rows="6" aria-label="バックアップJSON" hidden></textarea>
       <input id="file" type="file" accept=".json,application/json" hidden>
       <button type="button" id="pick" class="secondary" hidden>JSONファイルを選択</button>

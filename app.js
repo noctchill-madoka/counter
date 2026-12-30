@@ -2,7 +2,8 @@
 const $ = id => document.getElementById(id);
 const MAX_NAME = 80;
 const KEY = 'counter-pwa:v1:' + new URL('.', location.href).pathname;
-const initial = () => ({version:1,active:1,items:[{id:1,name:'カウンター',history:[]}],theme:'auto',resume:true});
+const STATUSES = ['☆','◎','〇','△','×'];
+const initial = () => ({version:2,active:1,items:[{id:1,name:'カウンター',history:[]}],theme:'auto',resume:true});
 let state = initial();
 let storageBroken = false;
 let menuOpen = false;
@@ -12,17 +13,29 @@ const validTime = t => typeof t === 'number' && Number.isFinite(new Date(t).getT
 
 // バックアップは検証してから復元する（HTMLとして描画しない）。
 function normalize(raw) {
-  if (!raw || raw.version !== 1 || !Array.isArray(raw.items) || !raw.items.length) throw Error('未対応のバックアップ形式です。');
+  if (!raw || ![1,2].includes(raw.version) || !Array.isArray(raw.items) || !raw.items.length) throw Error('未対応のバックアップ形式です。');
   const ids = new Set();
   const items = raw.items.map(item => {
     if (!item || !Number.isSafeInteger(item.id) || item.id < 1 || ids.has(item.id) ||
         typeof item.name !== 'string' || !item.name.trim() || item.name.length > MAX_NAME ||
-        !Array.isArray(item.history) || !item.history.every(validTime)) throw Error('カウンターのデータが不正です。');
+        !Array.isArray(item.history)) throw Error('カウンターのデータが不正です。');
     ids.add(item.id);
-    return {id:item.id,name:item.name.trim(),history:[...item.history]};
+    const recordIds = new Set();
+    const history = item.history.map((record,index) => {
+      // 旧バージョンの数値タイムスタンプを既存の順番のまま移行。
+      if (raw.version===1 && validTime(record))
+        return {id:'legacy-'+item.id+'-'+index,time:record,status:'〇',memo:''};
+      if (!record || typeof record.id!=='string' || !record.id || recordIds.has(record.id) ||
+          !validTime(record.time) || !STATUSES.includes(record.status) || typeof record.memo!=='string')
+        throw Error('記録のデータが不正です。');
+      recordIds.add(record.id);
+      return {id:record.id,time:record.time,status:record.status,memo:record.memo};
+    });
+    if (new Set(history.map(r=>r.id)).size!==history.length) throw Error('記録IDが重複しています。');
+    return {id:item.id,name:item.name.trim(),history};
   });
   if (!ids.has(raw.active)) throw Error('デフォルトのカウンターが不正です。');
-  return {version:1,items,active:raw.active,theme:['auto','light','dark'].includes(raw.theme)?raw.theme:'auto',resume:typeof raw.resume==='boolean'?raw.resume:true};
+  return {version:2,items,active:raw.active,theme:['auto','light','dark'].includes(raw.theme)?raw.theme:'auto',resume:typeof raw.resume==='boolean'?raw.resume:true};
 }
 function status(message) {
   $('status').textContent = message;
@@ -90,17 +103,39 @@ function render(top=false) {
   const fragment = document.createDocumentFragment();
   for(let i=c.history.length-1;i>=0;i--) {
     const row=make('li',undefined,'entry');
-    const time=make('time',format(c.history[i]));
-    time.dateTime=new Date(c.history[i]).toISOString();
-    const del=make('button','×');
+    const record=c.history[i];
+    const number=make('button',(i+1)+'回目','record-number'+(record.memo?' has-memo':''));
+    number.type='button';
+    number.setAttribute('aria-label',(i+1)+'回目のメモ'+(record.memo?'（保存済み）':''));
+    if(record.memo){
+      const mark=make('span','✎','memo-mark');mark.setAttribute('aria-hidden','true');number.append(mark);
+    }
+    number.onclick=()=>showDialog({
+      title:(i+1)+'回目のメモ',message:format(record.time),memo:record.memo,ok:'メモを保存',
+      action:()=>commit(s=>{findRecord(s,c.id,record.id).memo=$('dialog-memo').value;})
+    });
+    const rating=make('button',record.status,'record-status');
+    rating.type='button';
+    rating.setAttribute('aria-label',(i+1)+'回目のステータス：'+record.status);
+    rating.onclick=()=>showDialog({
+      title:'ステータスを変更',message:(i+1)+'回目　'+format(record.time),rating:record.status,
+      action:value=>commit(s=>{findRecord(s,c.id,record.id).status=value;})
+    });
+    const time=make('time',format(record.time));
+    time.dateTime=new Date(record.time).toISOString();
+    const del=make('button','×','record-delete');
     del.type='button';
     del.setAttribute('aria-label',(i+1)+'回目の記録を削除');
     del.addEventListener('click',()=>showDialog({
       title:'記録を削除',
-      message:(i+1)+'回目の記録（'+format(c.history[i])+'）を削除しますか？',
-      ok:'削除', action:()=>commit(s=>{const target=s.items.find(x=>x.id===c.id);if(target && target.history[i]===c.history[i]) target.history.splice(i,1);})
+      message:(i+1)+'回目の記録（'+format(record.time)+'）を削除しますか？',
+      ok:'削除',action:()=>commit(s=>{
+        const target=s.items.find(x=>x.id===c.id);
+        const index=target?.history.findIndex(r=>r.id===record.id);
+        if(index>=0) target.history.splice(index,1);
+      })
     }));
-    row.append(make('span',(i+1)+'回目'),time,del);
+    row.append(number,rating,time,del);
     fragment.append(row);
   }
   if(!c.history.length) fragment.append(make('li','まだ記録がありません','empty'));
@@ -124,8 +159,17 @@ function render(top=false) {
   $('resume').checked=state.resume;
   renderTheme();
 }
+function findRecord(s,counterId,recordId) {
+  const record=s.items.find(x=>x.id===counterId)?.history.find(r=>r.id===recordId);
+  if(!record) throw Error('記録が見つかりません。');
+  return record;
+}
 function add() {
-  return commit(s=>{current(s).history.push(Date.now());},{top:true});
+  return commit(s=>{
+    const time=Date.now();
+    const id=globalThis.crypto?.randomUUID?.() || time+'-'+Math.random().toString(36).slice(2);
+    current(s).history.push({id,time,status:'〇',memo:''});
+  },{top:true});
 }
 function toggleMenu(open) {
   menuOpen=open;
@@ -158,8 +202,28 @@ $('create-form').onsubmit=e=>{
   }
 };
 
-function showDialog({title,message='',value,json=false,ok='保存',action}) {
+function showDialog({title,message='',value,json=false,memo,rating,ok='保存',action}) {
   dialogReturn=document.activeElement;
+  $('dialog').classList.toggle('memo-sheet',memo!==undefined);
+  $('dialog').classList.toggle('rating-dialog',rating!==undefined);
+  $('dialog-memo').hidden=memo===undefined;
+  $('dialog-memo').value=memo??'';
+  $('rating-options').hidden=rating===undefined;
+  $('rating-options').replaceChildren();
+  $('ok').hidden=rating!==undefined;
+  if(rating!==undefined) {
+    for(const symbol of STATUSES) {
+      const button=make('button',symbol,'rating-option');
+      button.type='button';
+      button.setAttribute('aria-label',symbol);
+      button.setAttribute('aria-pressed',String(symbol===rating));
+      button.onclick=()=>{
+        if(action(symbol)) $('dialog').close();
+        else $('dialog-error').textContent='保存できませんでした。';
+      };
+      $('rating-options').append(button);
+    }
+  }
   $('dialog-title').textContent=title;
   $('dialog-message').textContent=message;
   $('dialog-input').hidden=value===undefined;
@@ -172,6 +236,7 @@ function showDialog({title,message='',value,json=false,ok='保存',action}) {
   $('ok').textContent=ok;
   dialogAction=action;
   $('dialog').showModal();
+  if(memo!==undefined) $('cancel').focus({preventScroll:true});
   if(value!==undefined) {$('dialog-input').focus();$('dialog-input').select();}
 }
 $('dialog-form').onsubmit=e=>{

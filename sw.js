@@ -1,6 +1,6 @@
 // ファイル更新時はこのバージョン番号を変更してください。
 const PREFIX = 'counter-pwa:' + self.registration.scope + ':';
-const CACHE = PREFIX + 'v1';
+const CACHE = PREFIX + 'v2';
 const FILES = ['./','./index.html','./style.css','./app.js','./manifest.json','./icon-192.png','./icon-512.png'];
 const URLS = new Set(FILES.map(file => new URL(file,self.registration.scope).href));
 self.addEventListener('install', event => {
